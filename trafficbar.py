@@ -2387,6 +2387,10 @@ class Floating(tk.Tk):
 
 
 if __name__ == "__main__":
+    try:    # una sola identidad para todas las ventanas: Windows las agrupa bajo un único icono de la barra de tareas
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FernandoErazo.TrafficBar")
+    except (AttributeError, OSError):
+        pass
     if "--selftest" in sys.argv:
         p = Proxy()
         p.start()
