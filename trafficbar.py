@@ -1516,36 +1516,20 @@ class Floating(tk.Tk):
         self.mini_badge.config(text=f"🔔{self._unseen}" if self._unseen else "")
 
     def _bar_menu(self, event):
-        m = tk.Menu(self, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                    font=("Segoe UI", 10))
+        def mk(padre):
+            # selectcolor: color de la marca ✓ y del punto de las opciones; con el del sistema casi no se veían
+            return tk.Menu(padre, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
+                           selectcolor=FG, font=("Segoe UI", 10))
+        m = mk(self)
         m.add_command(label="Expandir barra" if self.collapsed else "Contraer barra",
                       command=self.toggle_collapse)
         m.add_command(label="Tamaño: cambiar a " + ("grande" if self.compact else "compacto"),
                       command=self.toggle_size)
-        self.magnet_var = tk.BooleanVar(value=bool(CFG.get("bar_magnet", True)))
-        m.add_checkbutton(label="Imán en los bordes de la pantalla", variable=self.magnet_var,
-                          command=self.set_magnet)
-        m.add_command(label="Anclar arriba", command=lambda: self.dock_to("top"))
-        m.add_command(label="Anclar abajo", command=lambda: self.dock_to("bottom"))
-        if CFG.get("bar_dock"):
-            m.add_command(label="Soltar (quitar el ancla)", command=lambda: self.dock_to(None))
-        self.auto_var = tk.BooleanVar(value=bool(CFG.get("bar_auto")))
-        m.add_checkbutton(label="Contraer sola al alejar el ratón", variable=self.auto_var,
-                          command=self._set_auto)
-        self.start_var = tk.BooleanVar(value=autostart_enabled())
-        m.add_checkbutton(label="Iniciar con Windows (en la bandeja)", variable=self.start_var,
-                          command=self.toggle_autostart,
-                          state="normal" if autostart_command() else "disabled")
-        sm = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                     font=("Segoe UI", 10))
-        self.scale_var = tk.DoubleVar(value=self.ui_scale)
-        for label, val in (("Normal (100 %)", 1.0), ("Pequeño (85 %)", 0.85),
-                           ("Muy pequeño (75 %)", 0.75)):
-            sm.add_radiobutton(label=label, variable=self.scale_var, value=val,
-                               command=lambda v=val: self.set_ui_scale(v))
-        m.add_cascade(label="Tamaño de textos y ventanas", menu=sm)
-        tm = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                     font=("Segoe UI", 10))
+        m.add_separator()
+
+        # --- Aspecto
+        am = mk(m)
+        tm = mk(am)
         self.theme_var = tk.StringVar(value=temas.nombre_valido(CFG.get("bar_theme")))
         for clave, (etiqueta, _p) in temas.TEMAS.items():
             tm.add_radiobutton(label=etiqueta, variable=self.theme_var, value=clave,
@@ -1554,23 +1538,53 @@ class Floating(tk.Tk):
         self.theme_auto_var = tk.BooleanVar(value=bool(CFG.get("bar_theme_auto")))
         tm.add_checkbutton(label="Seguir el tema de Windows (claro u oscuro)", variable=self.theme_auto_var,
                            command=lambda: self.set_theme_auto(self.theme_auto_var.get()))
-        m.add_cascade(label="Tema de color de la barra", menu=tm)
-        om = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                     font=("Segoe UI", 10))
+        am.add_cascade(label="Tema de color", menu=tm)
+        om = mk(am)
         self.opacity_var = tk.IntVar(value=temas.opacidad_valida(CFG.get("bar_opacity", 100)))
         for v in temas.OPACIDADES:
             om.add_radiobutton(label="100 % (opaca)" if v == 100 else f"{v} %", variable=self.opacity_var,
                                value=v, command=lambda x=v: self.set_opacity(x))
-        m.add_cascade(label="Opacidad de la barra (opaca al pasar el ratón)", menu=om)
-        pm = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                     font=("Segoe UI", 10))
+        am.add_cascade(label="Opacidad (opaca al pasar el ratón)", menu=om)
+        sm = mk(am)
+        self.scale_var = tk.DoubleVar(value=self.ui_scale)
+        for label, val in (("Normal (100 %)", 1.0), ("Pequeño (85 %)", 0.85),
+                           ("Muy pequeño (75 %)", 0.75)):
+            sm.add_radiobutton(label=label, variable=self.scale_var, value=val,
+                               command=lambda v=val: self.set_ui_scale(v))
+        am.add_cascade(label="Tamaño de textos y ventanas", menu=sm)
+        pm = mk(am)
         self.panel_scale_var = tk.DoubleVar(value=temas.escala_panel_valida(CFG.get("panel_scale", 1.0)))
         for k, etiqueta in temas.ESCALAS_PANEL:
             pm.add_radiobutton(label=etiqueta, variable=self.panel_scale_var, value=k,
                                command=lambda x=k: self.set_panel_scale(x))
-        m.add_cascade(label="Tamaño del panel de carga de sitios", menu=pm)
-        lm = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
-                     font=("Segoe UI", 10))
+        am.add_cascade(label="Tamaño del panel de carga de sitios", menu=pm)
+        m.add_cascade(label="🎨 Aspecto", menu=am)
+
+        # --- Posición
+        pos = mk(m)
+        self.magnet_var = tk.BooleanVar(value=bool(CFG.get("bar_magnet", True)))
+        pos.add_checkbutton(label="Imán en los bordes de la pantalla", variable=self.magnet_var,
+                            command=self.set_magnet)
+        self.auto_var = tk.BooleanVar(value=bool(CFG.get("bar_auto")))
+        pos.add_checkbutton(label="Contraer sola al alejar el ratón", variable=self.auto_var,
+                            command=self._set_auto)
+        pos.add_separator()
+        pos.add_command(label="Anclar arriba", command=lambda: self.dock_to("top"))
+        pos.add_command(label="Anclar abajo", command=lambda: self.dock_to("bottom"))
+        if CFG.get("bar_dock"):
+            pos.add_command(label="Soltar (quitar el ancla)", command=lambda: self.dock_to(None))
+        m.add_cascade(label="📌 Posición", menu=pos)
+
+        # --- General
+        gen = mk(m)
+        self.start_var = tk.BooleanVar(value=autostart_enabled())
+        gen.add_checkbutton(label="Iniciar con Windows (en la bandeja)", variable=self.start_var,
+                            command=self.toggle_autostart,
+                            state="normal" if autostart_command() else "disabled")
+        self.hotkeys_var = tk.BooleanVar(value=bool(CFG.get("hotkeys")))
+        gen.add_checkbutton(label="Atajos globales: Ctrl+Alt+T barra · Ctrl+Alt+P protección",
+                            variable=self.hotkeys_var, command=lambda: self.set_hotkeys(self.hotkeys_var.get()))
+        lm = mk(gen)
         self.lang_var = tk.StringVar(value=i18n.idioma())
         lm.add_radiobutton(label="Español (original)", variable=self.lang_var, value="es",
                            command=lambda: self.set_language("es"))
@@ -1580,10 +1594,8 @@ class Floating(tk.Tk):
         lm.add_separator()
         lm.add_command(label="Cargar un pack de idioma…", command=self.load_lang_pack)
         lm.add_command(label="Exportar la plantilla para traducir…", command=self.export_lang_template)
-        m.add_cascade(label="🌐 Idioma / Language", menu=lm)
-        self.hotkeys_var = tk.BooleanVar(value=bool(CFG.get("hotkeys")))
-        m.add_checkbutton(label="⌨ Atajos globales: Ctrl+Alt+T barra · Ctrl+Alt+P protección", variable=self.hotkeys_var,
-                          command=lambda: self.set_hotkeys(self.hotkeys_var.get()))
+        gen.add_cascade(label="🌐 Idioma / Language", menu=lm)
+        m.add_cascade(label="⚙ General", menu=gen)
         m.add_separator()
         m.add_command(label="📅 Cuota mensual de datos…", command=self.win_quota)
         m.add_command(label="🚫 Programas bloqueados…", command=self.win_blocked)

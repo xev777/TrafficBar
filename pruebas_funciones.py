@@ -682,6 +682,25 @@ check("Tema automático: elegir un tema a mano lo apaga", _tb.CFG["bar_theme_aut
 _tm.tema_de_windows = _orig
 app.set_theme("dark")
 
+_menus = []
+_pop = tk.Menu.tk_popup
+tk.Menu.tk_popup = lambda self, x, y, entry="": _menus.append(self)
+class _Ev: x_root = y_root = 0
+app._bar_menu(_Ev())
+tk.Menu.tk_popup = _pop
+_m = _menus[0]
+_top = [_m.entrycget(i, "label") for i in range(_m.index("end") + 1) if _m.type(i) in ("command", "cascade")]
+def _todos(m):
+    yield m
+    for i in range(m.index("end") + 1):
+        if m.type(i) == "cascade":
+            yield from _todos(m.nametowidget(m.entrycget(i, "menu")))
+check("Menú de la barra: opciones agrupadas en Aspecto, Posición y General (no una lista larga)",
+      len(_top) <= 14 and {"🎨 Aspecto", "📌 Posición", "⚙ General"} <= set(_top), str(_top))
+check("Menú de la barra: las marcas de verificación usan un color que se ve (selectcolor = texto)",
+      all(str(x.cget("selectcolor")).lower() == _tb.FG.lower() for x in _todos(_m)))
+app._bar_menu.__self__  # el menú se reconstruye en cada clic derecho
+
 app.quit_app(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRESULTADO: {ok} bien, {fail} fallos")
 sys.stdout.flush()
