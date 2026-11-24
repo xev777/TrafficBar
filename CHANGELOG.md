@@ -1,5 +1,21 @@
 # Changelog / Registro de cambios
 
+## 1.3.0 — 2026-11-24
+
+**New / Novedades**
+- **Follow the Windows theme**: the bar switches to Dark or Light by itself when the system's app mode changes. / **Seguir el tema de Windows**:
+  la barra pasa sola a Oscuro o Claro cuando cambia el modo de aplicaciones del sistema.
+- **Global shortcuts** (optional, off by default): Ctrl+Alt+T shows/hides the bar and Ctrl+Alt+P turns the protection on/off. If another
+  program already uses a shortcut, you are told and the other one keeps working. / **Atajos globales** (opcionales, desactivados): Ctrl+Alt+T
+  muestra/oculta la barra y Ctrl+Alt+P enciende/apaga la protección. Si otro programa ya usa un atajo, se te avisa y el otro sigue funcionando.
+- **Scheduled blocks**: cut a program off from the Internet at set times and days (it may cross midnight, e.g. 22:00–07:00). It uses the same
+  Firewall rules as "Blocked programs", lifts itself when the schedule ends and never touches a program you blocked by hand. Needs
+  administrator rights. / **Bloqueos con horario**: deja un programa sin Internet en ciertas horas y días (puede cruzar la medianoche, p. ej.
+  22:00–07:00). Usa las mismas reglas del Cortafuegos que «Programas bloqueados», se levanta solo al terminar y no toca un programa que
+  bloqueaste a mano. Requiere administrador.
+- The built-in help now covers themes, shortcuts, scheduled blocks and CSV export. / La ayuda integrada explica ahora los temas, los atajos,
+  los bloqueos con horario y la exportación a CSV.
+
 ## 1.2.1 — 2026-11-02
 
 **New / Novedades**

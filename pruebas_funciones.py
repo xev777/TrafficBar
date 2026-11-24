@@ -4,6 +4,7 @@
 
 Usa carpetas temporales y un cortafuegos simulado (no crea reglas reales).
 """
+import ctypes
 import faulthandler; faulthandler.dump_traceback_later(240, exit=True)
 import os, shutil, sys, tempfile, time
 os.environ["TRAFFICBAR_LANG"] = "es"        # las comprobaciones de textos son sobre el original
@@ -609,6 +610,77 @@ app.set_theme("light"); app.update()
 check("Cambiar de tema con una ventana abierta: se reabre con los colores nuevos",
       app._quota is not _q0 and app._quota.winfo_exists() and app._quota.cget("bg") == _tm.paleta("light")["bg"])
 app._quota.destroy(); app.set_theme("dark")
+
+# ---------------- 1.3.0: horarios, atajos globales, tema de Windows
+import atajos as _at
+import horarios as _hr
+def _t(h, m, wd):
+    return time.struct_time((2026, 11, 23 + wd, h, m, 0, wd, 0, -1))
+_noche = {"ruta": exe, "ini": "22:00", "fin": "07:00", "dias": [0]}
+_dia = {"ruta": exe, "ini": "09:00", "fin": "17:00", "dias": [0, 1, 2, 3, 4]}
+check("Horarios: un tramo normal está activo dentro y no fuera (el fin no cuenta)",
+      _hr.activo(_dia, _t(10, 0, 0)) and not _hr.activo(_dia, _t(17, 0, 0)) and not _hr.activo(_dia, _t(10, 0, 5))
+      and _hr.activo(_dia, _t(9, 0, 4)))
+check("Horarios: un tramo que cruza la medianoche cuenta por el día en que empieza",
+      _hr.activo(_noche, _t(23, 0, 0)) and _hr.activo(_noche, _t(3, 0, 1)) and not _hr.activo(_noche, _t(23, 0, 1))
+      and not _hr.activo(_noche, _t(3, 0, 0)) and not _hr.activo(_noche, _t(12, 0, 0)))
+check("Horarios: rechaza horas raras, tramos vacíos y días inválidos",
+      all(_hr.normalizar(x) is None for x in (
+          {**_noche, "ini": "24:00"}, {**_noche, "fin": "22:00"}, {**_noche, "dias": []}, {**_noche, "dias": [True, 9]},
+          {**_noche, "dias": "lun"}, {**_noche, "ini": 5}, {"ruta": 3}, "x", None))
+      and _hr.normalizar({**_noche, "dias": [3, 1, 1]})["dias"] == [1, 3])
+_hr.configurar(os.path.join(tmp, "horarios.json"))
+programas.configurar(os.path.join(tmp, "bloq2.json"))
+calls.clear()
+check("Horarios: agregar valida el programa (no deja programar componentes de Windows)",
+      not _hr.agregar(sysexe, "22:00", "07:00", [0])[0] and _hr.agregar(exe, "22:00", "07:00", [0, 1])[0]
+      and len(_hr.cargar()) == 1)
+programas.es_admin = lambda: False
+check("Horarios: sin administrador no hace nada", _hr.aplicar(_t(23, 0, 0)) == [] and not programas.listar())
+programas.es_admin = lambda: True
+_c1 = _hr.aplicar(_t(23, 0, 0))
+check("Horarios: al empezar bloquea (con marca de horario) y no repite",
+      _c1 == [("Mi Programa (x86).exe", True)] and programas.listar()[0]["horario"] is True and _hr.aplicar(_t(23, 30, 0)) == [])
+_c2 = _hr.aplicar(_t(12, 0, 1))
+check("Horarios: al terminar desbloquea", _c2 == [("Mi Programa (x86).exe", False)] and not programas.listar())
+programas.bloquear(exe, 0)
+check("Horarios: un bloqueo manual no se toca ni al empezar ni al terminar",
+      _hr.aplicar(_t(23, 0, 0)) == [] and _hr.aplicar(_t(12, 0, 1)) == [] and programas.listar()[0]["horario"] is False)
+programas.desbloquear(exe)
+_hr.aplicar(_t(23, 0, 0)); _hr.quitar(0)
+check("Horarios: quitar un horario en vigor libera el programa", not _hr.cargar() and not programas.listar())
+json.dump([{"ruta": exe, "ini": "zz", "fin": "07:00", "dias": [0]}, {"ruta": exe, "ini": "22:00", "fin": "07:00", "dias": [0]}], open(os.path.join(tmp, "horarios.json"), "w"))
+check("Horarios: un archivo con entradas dañadas solo conserva las válidas", len(_hr.cargar()) == 1)
+json.dump([{"nombre": "x", "ruta": exe, "regla": programas.PREFIJO + "viejo", "desde": 0, "hasta": 0}], open(os.path.join(tmp, "bloq2.json"), "w"))
+check("Programas: un archivo de bloqueos de una versión anterior (sin marca de horario) se sigue leyendo",
+      programas._cargar()[0]["horario"] is False)
+
+_ev = []
+_a = _at.Atajos(_ev.append)
+_f = _a.start()
+check("Atajos: arrancan y se detienen limpiamente", isinstance(_f, list) and _a.activo())
+if "Ctrl+Alt+T" not in _f:
+    ctypes.windll.user32.PostThreadMessageW(_a._tid, 0x0312, 1, 0)
+    time.sleep(0.3)
+    check("Atajos: un WM_HOTKEY llega como la acción «toggle_bar»", _ev == ["toggle_bar"], str(_ev))
+_a.stop()
+check("Atajos: tras parar el hilo termina", not _a.activo())
+check("Config: los ajustes nuevos aceptan solo booleanos",
+      _tb.sanitize_cfg({"hotkeys": "x", "bar_theme_auto": 1})["hotkeys"] is False
+      and _tb.sanitize_cfg({"hotkeys": True, "bar_theme_auto": True})["bar_theme_auto"] is True)
+check("Tema de Windows: devuelve claro, oscuro o None", _tm.tema_de_windows() in ("light", "dark", None))
+_orig = _tm.tema_de_windows
+_tm.tema_de_windows = lambda: "light"
+app.set_theme("dark"); app.set_theme_auto(True); app.update()
+check("Tema automático: toma el tema de Windows y se mantiene activado",
+      _tb.CFG["bar_theme"] == "light" and _tb.CFG["bar_theme_auto"] is True)
+_tm.tema_de_windows = lambda: "dark"
+app._seguir_windows_ahora(); app.update()
+check("Tema automático: sigue el cambio del sistema", _tb.CFG["bar_theme"] == "dark" and _tb.CFG["bar_theme_auto"] is True)
+app.set_theme("quiet")
+check("Tema automático: elegir un tema a mano lo apaga", _tb.CFG["bar_theme_auto"] is False and _tb.CFG["bar_theme"] == "quiet")
+_tm.tema_de_windows = _orig
+app.set_theme("dark")
 
 app.quit_app(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRESULTADO: {ok} bien, {fail} fallos")

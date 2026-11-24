@@ -12,6 +12,7 @@ import time
 import psutil
 
 import cuota
+import horarios
 import programas
 from i18n import tr
 from safety import clean_text
@@ -84,6 +85,13 @@ class Watcher(threading.Thread):
                     for nombre in programas.caducados():
                         self.alert("unblocked", f"{nombre} volvió a tener acceso a Internet",
                                    "Terminó el tiempo del bloqueo temporal.", nombre)
+                    for nombre, bloqueado in horarios.aplicar():
+                        if bloqueado:
+                            self.alert("blocked", f"{nombre} se quedó sin acceso a Internet",
+                                       "Empezó su horario de bloqueo.", nombre)
+                        else:
+                            self.alert("unblocked", f"{nombre} volvió a tener acceso a Internet",
+                                       "Terminó su horario de bloqueo.", nombre)
                 m = int(now // 60) * 60
                 if self.minute is None:
                     self.minute = m

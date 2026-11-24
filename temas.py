@@ -24,6 +24,17 @@ ESCALAS_PANEL = ((1.0, "Normal (100 %)"), (0.8, "Pequeño (80 %)"), (0.65, "Mín
 OPACIDAD_MIN = 30                        # nunca más transparente: la barra debe seguir siendo localizable
 
 
+def tema_de_windows():
+    """«light» o «dark» según el modo de aplicaciones de Windows; None si no se puede leer."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return "light" if winreg.QueryValueEx(k, "AppsUseLightTheme")[0] else "dark"
+    except (ImportError, OSError, ValueError):
+        return None
+
+
 def nombre_valido(n):
     return n if isinstance(n, str) and n in TEMAS else DEFECTO
 

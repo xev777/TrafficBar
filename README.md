@@ -27,6 +27,7 @@ how pages load, who tracks you, and which programs use your network. Works with 
 | | |
 |---|---|
 | **Page-load bar** | Watch every connection of a page while it loads, and **cut** it with one click (pop-ups, chained loads). |
+| **Scheduled blocks** | Cut a program off from the Internet at set hours and days (e.g. 22:00–07:00) with Windows Firewall rules; they lift themselves when the schedule ends. |
 | **Privacy report** | A grade (A–F) for each page: which trackers it contacted and which TrafficBar blocked. |
 | **Block lists** | Built-in list plus optional Peter Lowe / StevenBlack lists, personal list and exceptions. |
 | **Network monitor** | Every program, who it talks to, how much it moves. Npcap capture, exact totals. |
@@ -38,7 +39,7 @@ how pages load, who tracks you, and which programs use your network. Works with 
 | **Export to CSV** | Every History tab exports its data; tabs with sites or paths ask whether to omit them. |
 | **Search bar** | Up to 5 search engines, one keystroke to search in all. |
 | **Languages** | English (default) and Spanish included; load more language packs (`.json`). |
-| **Bar** | Large / medium / collapsed, magnetic docking, tray icon, tooltips, multi-monitor aware. Four color themes (dark, quiet gray, light, high contrast) and adjustable opacity and page-load panel size, to keep it discreet. |
+| **Bar** | Large / medium / collapsed, magnetic docking, tray icon, tooltips, multi-monitor aware. Four color themes (dark, quiet gray, light, high contrast) that can follow Windows' light/dark mode, adjustable opacity and page-load panel size, to keep it discreet; optional global shortcuts (Ctrl+Alt+T shows/hides the bar, Ctrl+Alt+P turns protection on/off). |
 
 Everything runs locally. **No telemetry, no accounts, no automatic updates** (an optional *Check for updates* in the right-click menu only runs when you click it).
 

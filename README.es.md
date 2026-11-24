@@ -27,6 +27,7 @@ cómo cargan las páginas, quién te rastrea y qué programas usan tu red. Funci
 | | |
 |---|---|
 | **Barra de carga** | Ve cada conexión de una página mientras carga y **córtala** con un clic (pop-ups, cargas en cadena). |
+| **Bloqueos con horario** | Deja un programa sin Internet en ciertas horas y días (p. ej. 22:00–07:00) con reglas del Cortafuegos de Windows; se levantan solas al terminar el horario. |
 | **Informe de privacidad** | Una nota (A–F) por página: qué rastreadores contactó y cuáles bloqueó TrafficBar. |
 | **Listas de bloqueo** | Lista incluida, listas opcionales (Peter Lowe / StevenBlack), lista personal y excepciones. |
 | **Monitor de red** | Cada programa, con quién habla, cuánto mueve. Captura con Npcap, totales exactos. |
@@ -38,7 +39,7 @@ cómo cargan las páginas, quién te rastrea y qué programas usan tu red. Funci
 | **Exportar a CSV** | Cada pestaña del Historial exporta sus datos; las que llevan sitios o rutas preguntan si omitirlos. |
 | **Buscador** | Hasta 5 motores, una tecla para buscar en todos. |
 | **Idiomas** | Inglés (por defecto) y español incluidos; carga más packs de idioma (`.json`). |
-| **Barra** | Grande / mediana / contraída, imán en los bordes, icono en la bandeja, tooltips, multipantalla. Cuatro temas de color (oscuro, gris discreto, claro, alto contraste) y opacidad y tamaño del panel de carga ajustables, para que sea discreta. |
+| **Barra** | Grande / mediana / contraída, imán en los bordes, icono en la bandeja, tooltips, multipantalla. Cuatro temas de color (oscuro, gris discreto, claro, alto contraste) que pueden seguir el modo claro/oscuro de Windows, opacidad y tamaño del panel de carga ajustables, para que sea discreta; atajos globales opcionales (Ctrl+Alt+T muestra/oculta la barra, Ctrl+Alt+P enciende/apaga la protección). |
 
 Todo se ejecuta en tu equipo. **Sin telemetría, sin cuentas, sin actualizaciones automáticas** (la opción *Buscar actualizaciones* del menú del clic derecho solo actúa cuando la pulsas).
 

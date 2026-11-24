@@ -32,7 +32,7 @@ python -m PyInstaller --noconfirm --onedir --noupx --noconsole --name TrafficBar
     --hidden-import privacy --hidden-import report_view --hidden-import history `
     --hidden-import history_view --hidden-import watcher --hidden-import tray `
     --hidden-import proxy_core --hidden-import safety --hidden-import tooltip `
-    --hidden-import ayuda --hidden-import i18n --hidden-import cuota --hidden-import programas `
+    --hidden-import ayuda --hidden-import i18n --hidden-import cuota --hidden-import programas --hidden-import atajos --hidden-import horarios `
     --hidden-import blocklists --hidden-import pcap --hidden-import netparse --hidden-import tienda `
     --hidden-import telemetria --hidden-import exportar --hidden-import actualizar --hidden-import temas --hidden-import psutil trafficbar.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller falló" }

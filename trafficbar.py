@@ -23,7 +23,9 @@ import urllib.request
 import webbrowser
 import ayuda
 import blocklists
+import atajos
 import cuota
+import horarios
 import i18n
 import programas
 import temas
@@ -130,6 +132,8 @@ DEFAULT_CFG = {
     "bar_dock": None,             # anclada arriba ("top") o abajo ("bottom") del monitor
     "bar_collapsed": False,       # la barra está contraída (píldora)
     "bar_theme": "dark",          # tema de color de la barra: dark, quiet, light, contrast
+    "bar_theme_auto": False,      # sigue el tema claro/oscuro de Windows (elige Oscuro o Claro solo)
+    "hotkeys": False,             # atajos globales: Ctrl+Alt+T muestra/oculta la barra, Ctrl+Alt+P enciende/apaga el proxy
     "bar_opacity": 100,           # opacidad de la barra en reposo (30–100 %); al pasar el ratón vuelve a 100
     "panel_scale": 1.0,           # tamaño del panel de carga de sitios: 1.0 · 0.8 · 0.65
     "bar_auto": False,            # contraer sola al alejar el ratón; abrir al acercarlo
@@ -355,6 +359,7 @@ def reload_lists():
 reload_lists()
 HIST = History(os.path.join(DATA_DIR, "history.db"))
 programas.configurar(os.path.join(DATA_DIR, "programas_bloqueados.json"))
+horarios.configurar(os.path.join(DATA_DIR, "horarios.json"))
 tienda.configurar(DATA_DIR)
 
 
@@ -642,6 +647,8 @@ class Floating(tk.Tk):
         self.title(APP)
         self.overrideredirect(True)
         self.attributes("-topmost", True)
+        if CFG.get("bar_theme_auto"):
+            CFG["bar_theme"] = temas.tema_de_windows() or CFG.get("bar_theme")
         aplicar_tema(CFG.get("bar_theme"))
         self.configure(bg=BG)
         self.proxy = Proxy()
@@ -730,6 +737,10 @@ class Floating(tk.Tk):
         self._show_evt_stop = False
         threading.Thread(target=self._wait_show_event, daemon=True).start()
         self.refresh_alert_badge()
+        self.atajos = None
+        if CFG.get("hotkeys"):
+            self._start_hotkeys()
+        self.after(15000, self._seguir_windows)
         self.after(150, self._poll_acts)
         self.after(1000, self.tick)
         self.after(100, self.draw_progress)
@@ -1161,9 +1172,11 @@ class Floating(tk.Tk):
         self._add_static_tips()
         self.set_collapsed(self.collapsed, persist=False)
 
-    def set_theme(self, nombre):
+    def set_theme(self, nombre, auto=False):
         """Cambia el tema de color de la barra y la reconstruye en caliente (las ventanas abiertas se reabren con el tema nuevo)."""
         nombre = temas.nombre_valido(nombre)
+        if not auto:
+            CFG["bar_theme_auto"] = False          # elegir un tema a mano apaga «Seguir a Windows»
         CFG["bar_theme"] = nombre
         save_cfg(CFG)
         aplicar_tema(nombre)
@@ -1180,7 +1193,7 @@ class Floating(tk.Tk):
         """Las ventanas abiertas toman los colores al crearse: se cierran y se vuelven a abrir en el mismo sitio."""
         for attr, abrir in (("history_win", self.win_history), ("telemetry_win", self.win_telemetria),
                             ("_quota", self.win_quota), ("_tienda", self.win_tienda),
-                            ("_blocked", self.win_blocked), ("_help", self.win_help), ("traffic", self.win_traffic)):
+                            ("_blocked", self.win_blocked), ("_horarios", self.win_horarios), ("_help", self.win_help), ("traffic", self.win_traffic)):
             w = getattr(self, attr, None)
             if w is None or not w.winfo_exists():
                 continue
@@ -1193,6 +1206,61 @@ class Floating(tk.Tk):
                     nueva.geometry(geo)
             except tk.TclError:
                 pass
+
+    def _seguir_windows(self):
+        """Con «Seguir el tema de Windows», pasa solo a Oscuro o Claro cuando cambia el modo del sistema."""
+        try:
+            if CFG.get("bar_theme_auto"):
+                t = temas.tema_de_windows()
+                if t and t != CFG.get("bar_theme"):
+                    self.set_theme(t, auto=True)
+            self.after(15000, self._seguir_windows)
+        except tk.TclError:
+            pass
+
+    def set_theme_auto(self, on):
+        CFG["bar_theme_auto"] = bool(on)
+        save_cfg(CFG)
+        if on:
+            self._seguir_windows_ahora()
+
+    def _seguir_windows_ahora(self):
+        t = temas.tema_de_windows()
+        if t and t != CFG.get("bar_theme"):
+            self.set_theme(t, auto=True)
+
+    def _start_hotkeys(self, avisar=False):
+        if self.atajos is None:
+            self.atajos = atajos.Atajos(self._acts.put)
+        fallos = self.atajos.start()
+        if fallos and avisar:
+            messagebox.showwarning(APP, "Windows no permitió estos atajos porque otro programa ya los usa: "
+                                   + ", ".join(fallos) + ".", parent=self)
+
+    def set_hotkeys(self, on):
+        CFG["hotkeys"] = bool(on)
+        save_cfg(CFG)
+        if on:
+            self._start_hotkeys(avisar=True)
+        elif self.atajos is not None:
+            self.atajos.stop()
+
+    def aplicar_horarios(self):
+        """Aplica ya los bloqueos con horario (el vigilante los revisa además cada minuto)."""
+        def _ir():
+            try:
+                horarios.aplicar()
+            except Exception:
+                pass
+        threading.Thread(target=_ir, daemon=True).start()
+
+    def win_horarios(self):
+        w = getattr(self, "_horarios", None)
+        if w is not None and w.winfo_exists():
+            w.refresh()
+            w.lift()
+            return
+        self._horarios = horarios.VentanaHorarios(self)
 
     @property
     def theme_name(self):
@@ -1482,6 +1550,10 @@ class Floating(tk.Tk):
         for clave, (etiqueta, _p) in temas.TEMAS.items():
             tm.add_radiobutton(label=etiqueta, variable=self.theme_var, value=clave,
                                command=lambda c=clave: self.set_theme(c))
+        tm.add_separator()
+        self.theme_auto_var = tk.BooleanVar(value=bool(CFG.get("bar_theme_auto")))
+        tm.add_checkbutton(label="Seguir el tema de Windows (claro u oscuro)", variable=self.theme_auto_var,
+                           command=lambda: self.set_theme_auto(self.theme_auto_var.get()))
         m.add_cascade(label="Tema de color de la barra", menu=tm)
         om = tk.Menu(m, tearoff=0, bg=BG, fg=FG, activebackground=ACC, activeforeground=ACCFG,
                      font=("Segoe UI", 10))
@@ -1509,9 +1581,13 @@ class Floating(tk.Tk):
         lm.add_command(label="Cargar un pack de idioma…", command=self.load_lang_pack)
         lm.add_command(label="Exportar la plantilla para traducir…", command=self.export_lang_template)
         m.add_cascade(label="🌐 Idioma / Language", menu=lm)
+        self.hotkeys_var = tk.BooleanVar(value=bool(CFG.get("hotkeys")))
+        m.add_checkbutton(label="⌨ Atajos globales: Ctrl+Alt+T barra · Ctrl+Alt+P protección", variable=self.hotkeys_var,
+                          command=lambda: self.set_hotkeys(self.hotkeys_var.get()))
         m.add_separator()
         m.add_command(label="📅 Cuota mensual de datos…", command=self.win_quota)
         m.add_command(label="🚫 Programas bloqueados…", command=self.win_blocked)
+        m.add_command(label="🕘 Bloqueos con horario…", command=self.win_horarios)
         m.add_command(label="🛍 Compatibilidad con apps de la Tienda…", command=self.win_tienda)
         m.add_separator()
         m.add_command(label="❓ Ayuda", command=self.win_help)
@@ -1858,6 +1934,8 @@ class Floating(tk.Tk):
         """Salida real (solo desde el menú del icono): apaga todo y restaura el proxy de Windows."""
         self._show_evt_stop = True
         try:
+            if getattr(self, "atajos", None) is not None:
+                self.atajos.stop()
             self.watcher.stop()
             if self.bg_engine:
                 self.bg_engine.stop()

@@ -60,7 +60,7 @@ def _cargar():
                 and d["regla"].startswith(PREFIJO):           # nunca se toca una regla ajena a TrafficBar
             out.append({"nombre": clean_text(str(d.get("nombre", "")), 60), "ruta": d["ruta"],
                         "regla": d["regla"][:200], "desde": float(d.get("desde") or 0),
-                        "hasta": float(d.get("hasta") or 0)})
+                        "hasta": float(d.get("hasta") or 0), "horario": d.get("horario") is True})
     return out[:500]
 
 
@@ -107,7 +107,7 @@ def _regla_existe(regla):
 
 
 # ---------------------------------------------------------------- operaciones
-def bloquear(ruta, minutos=0):
+def bloquear(ruta, minutos=0, horario=False):
     ok, motivo = validar(ruta)
     if not ok:
         return False, motivo
@@ -124,7 +124,7 @@ def bloquear(ruta, minutos=0):
     lista = [x for x in _cargar() if x["regla"] != regla]
     now = time.time()
     lista.append({"nombre": clean_text(os.path.basename(ruta), 60), "ruta": ruta, "regla": regla,
-                  "desde": now, "hasta": now + minutos * 60 if minutos else 0})
+                  "desde": now, "hasta": now + minutos * 60 if minutos else 0, "horario": bool(horario)})
     _guardar(lista)
     return True, ""
 
@@ -249,7 +249,8 @@ class VentanaBloqueados(tk.Toplevel):
     def refresh(self):
         self.tree.delete(*self.tree.get_children())
         for x in listar():
-            hasta = time.strftime("%d/%m %H:%M", time.localtime(x["hasta"])) if x["hasta"] else "manual"
+            hasta = (time.strftime("%d/%m %H:%M", time.localtime(x["hasta"])) if x["hasta"]
+                     else ("horario" if x.get("horario") else "manual"))
             self.tree.insert("", "end", iid=x["regla"], values=(x["nombre"], hasta, x["ruta"]))
         if not self.tree.get_children():
             self.msg.config(text="No hay programas bloqueados.")

@@ -9,7 +9,7 @@ import webbrowser
 from i18n import tr
 from safety import monitor_work_area
 
-VERSION = "1.2.1"
+VERSION = "1.3.0"
 import temas
 
 
@@ -210,6 +210,10 @@ _sec("Paso a paso",
            "reloj. Para salir del todo, usa el icono de la bandeja → Salir."),
      ("n", "15. 🌐 Idioma: clic derecho en la barra → «Idioma / Language». Puedes cargar más packs de "
            "idioma (.json) o exportar la plantilla para traducir TrafficBar a tu idioma."),
+     ("n", '16. 🎨 Aspecto: clic derecho en la barra → «Tema de color» (Oscuro, Discreto en gris, Claro o Alto contraste), «Opacidad» (la barra se vuelve opaca al pasar el ratón; nunca baja del 30 %) y «Tamaño del panel de carga». Con «Seguir el tema de Windows» la barra elige sola Oscuro o Claro según el modo de tu sistema. Los temas se aplican también a las ventanas (Historial, Informe, Tráfico…); si cambias el tema con ellas abiertas, se vuelven a abrir con los colores nuevos.'),
+     ("n", '17. ⌨ Atajos globales (opcionales): clic derecho → «Atajos globales». Ctrl+Alt+T muestra u oculta la barra y Ctrl+Alt+P enciende o apaga la protección (el proxy), aunque estés en otro programa. Si Windows avisa de que un atajo ya lo usa otra aplicación, ese no funcionará y el otro sí.'),
+     ("n", '18. 🕘 Bloqueos con horario: clic derecho → «Bloqueos con horario…». Elige un programa, una hora de inicio y de fin (puede cruzar la medianoche, por ejemplo de 22:00 a 07:00) y los días. Mientras el horario está en vigor, el programa no tiene Internet (regla del Cortafuegos); al terminar se libera solo. Ejemplo: que un juego no se actualice de noche. Necesita TrafficBar como administrador y TrafficBar abierto (también oculto en la bandeja). Si ya bloqueaste ese programa a mano, el horario no lo toca.'),
+     ("n", '19. 📄 Exportar a CSV: cada pestaña del Historial tiene su botón «Exportar CSV». Las que contienen sitios o rutas preguntan si quieres omitirlos, porque ese archivo es un registro de lo que visitas.'),
      ("n", "Pasa el ratón sobre cualquier botón para ver una explicación."))
 
 _sec("Consejos",
