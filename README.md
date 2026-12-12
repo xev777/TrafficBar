@@ -27,6 +27,7 @@ how pages load, who tracks you, and which programs use your network. Works with 
 | | |
 |---|---|
 | **Page-load bar** | Watch every connection of a page while it loads, and **cut** it with one click (pop-ups, chained loads). |
+| **Connection health** | One button measures latency, jitter and loss to your router and DNS (plus Wi-Fi signal) and explains in plain words where the problem is. Read-only; nothing is stored or sent. |
 | **Scheduled blocks** | Cut a program off from the Internet at set hours and days (e.g. 22:00–07:00) with Windows Firewall rules; they lift themselves when the schedule ends. |
 | **Privacy report** | A grade (A–F) for each page: which trackers it contacted and which TrafficBar blocked. |
 | **Block lists** | Built-in list plus optional Peter Lowe / StevenBlack lists, personal list and exceptions. |

@@ -132,6 +132,7 @@ class VentanaHorarios(tk.Toplevel):
         tk.Label(self, text=tr("Programas que se quedan sin Internet a ciertas horas (reglas del Cortafuegos)"),
                  bg=BG, fg=FG, anchor="w").pack(fill="x", padx=12, pady=(10, 2))
         st = ttk.Style(self)
+        st.theme_use("clam")
         st.configure("Hr.Treeview", background=PANEL, fieldbackground=PANEL, foreground=FG,
                      rowheight=int(26 * getattr(app, "ui_scale", 1.0)), borderwidth=0)
         st.configure("Hr.Treeview.Heading", background=PANEL, foreground=MUTED, relief="flat")

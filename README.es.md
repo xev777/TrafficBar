@@ -27,6 +27,7 @@ cómo cargan las páginas, quién te rastrea y qué programas usan tu red. Funci
 | | |
 |---|---|
 | **Barra de carga** | Ve cada conexión de una página mientras carga y **córtala** con un clic (pop-ups, cargas en cadena). |
+| **Salud de la conexión** | Un botón mide respuesta, variación y pérdida hasta tu router y tu DNS (y la señal Wi-Fi) y explica con palabras sencillas dónde está el problema. Solo lee; no guarda ni envía nada. |
 | **Bloqueos con horario** | Deja un programa sin Internet en ciertas horas y días (p. ej. 22:00–07:00) con reglas del Cortafuegos de Windows; se levantan solas al terminar el horario. |
 | **Informe de privacidad** | Una nota (A–F) por página: qué rastreadores contactó y cuáles bloqueó TrafficBar. |
 | **Listas de bloqueo** | Lista incluida, listas opcionales (Peter Lowe / StevenBlack), lista personal y excepciones. |

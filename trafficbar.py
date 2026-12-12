@@ -28,6 +28,7 @@ import cuota
 import horarios
 import i18n
 import programas
+import salud_view
 import temas
 import tienda
 from i18n import tr
@@ -133,6 +134,7 @@ DEFAULT_CFG = {
     "bar_collapsed": False,       # la barra está contraída (píldora)
     "bar_theme": "dark",          # tema de color de la barra: dark, quiet, light, contrast
     "bar_theme_auto": False,      # sigue el tema claro/oscuro de Windows (elige Oscuro o Claro solo)
+    "salud_publico": False,       # «Salud de la conexión»: incluir también un servidor público (1.1.1.1) en la medición
     "hotkeys": False,             # atajos globales: Ctrl+Alt+T muestra/oculta la barra, Ctrl+Alt+P enciende/apaga el proxy
     "bar_opacity": 100,           # opacidad de la barra en reposo (30–100 %); al pasar el ratón vuelve a 100
     "panel_scale": 1.0,           # tamaño del panel de carga de sitios: 1.0 · 0.8 · 0.65
@@ -1193,7 +1195,7 @@ class Floating(tk.Tk):
         """Las ventanas abiertas toman los colores al crearse: se cierran y se vuelven a abrir en el mismo sitio."""
         for attr, abrir in (("history_win", self.win_history), ("telemetry_win", self.win_telemetria),
                             ("_quota", self.win_quota), ("_tienda", self.win_tienda),
-                            ("_blocked", self.win_blocked), ("_horarios", self.win_horarios), ("_help", self.win_help), ("traffic", self.win_traffic)):
+                            ("_blocked", self.win_blocked), ("_horarios", self.win_horarios), ("_salud", self.win_salud), ("_help", self.win_help), ("traffic", self.win_traffic)):
             w = getattr(self, attr, None)
             if w is None or not w.winfo_exists():
                 continue
@@ -1253,6 +1255,13 @@ class Floating(tk.Tk):
             except Exception:
                 pass
         threading.Thread(target=_ir, daemon=True).start()
+
+    def win_salud(self):
+        w = getattr(self, "_salud", None)
+        if w is not None and w.winfo_exists():
+            w.lift()
+            return
+        self._salud = salud_view.VentanaSalud(self, CFG, save_cfg)
 
     def win_horarios(self):
         w = getattr(self, "_horarios", None)
@@ -1600,6 +1609,7 @@ class Floating(tk.Tk):
         m.add_command(label="📅 Cuota mensual de datos…", command=self.win_quota)
         m.add_command(label="🚫 Programas bloqueados…", command=self.win_blocked)
         m.add_command(label="🕘 Bloqueos con horario…", command=self.win_horarios)
+        m.add_command(label="📶 Salud de la conexión…", command=self.win_salud)
         m.add_command(label="🛍 Compatibilidad con apps de la Tienda…", command=self.win_tienda)
         m.add_separator()
         m.add_command(label="❓ Ayuda", command=self.win_help)

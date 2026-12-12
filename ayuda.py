@@ -9,7 +9,7 @@ import webbrowser
 from i18n import tr
 from safety import monitor_work_area
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 import temas
 
 
@@ -214,6 +214,7 @@ _sec("Paso a paso",
      ("n", '17. ⌨ Atajos globales (opcionales): clic derecho → «Atajos globales». Ctrl+Alt+T muestra u oculta la barra y Ctrl+Alt+P enciende o apaga la protección (el proxy), aunque estés en otro programa. Si Windows avisa de que un atajo ya lo usa otra aplicación, ese no funcionará y el otro sí.'),
      ("n", '18. 🕘 Bloqueos con horario: clic derecho → «Bloqueos con horario…». Elige un programa, una hora de inicio y de fin (puede cruzar la medianoche, por ejemplo de 22:00 a 07:00) y los días. Mientras el horario está en vigor, el programa no tiene Internet (regla del Cortafuegos); al terminar se libera solo. Ejemplo: que un juego no se actualice de noche. Necesita TrafficBar como administrador y TrafficBar abierto (también oculto en la bandeja). Si ya bloqueaste ese programa a mano, el horario no lo toca.'),
      ("n", '19. 📄 Exportar a CSV: cada pestaña del Historial tiene su botón «Exportar CSV». Las que contienen sitios o rutas preguntan si quieres omitirlos, porque ese archivo es un registro de lo que visitas.'),
+     ("n", '20. 📶 Salud de la conexión: clic derecho → «Salud de la conexión…» y pulsa «Diagnosticar» (unos 10 segundos). Mide la respuesta, la variación y la pérdida hasta tu router y hasta el DNS que ya usa tu equipo, el tiempo de una consulta DNS y, si usas Wi-Fi, la señal; y te dice con palabras sencillas dónde está el problema: el Wi-Fi, tu red local, tu proveedor o, si todo va bien, el sitio que visitas y no tu conexión. Si el monitor de tráfico está activo (Npcap), nombra los programas que más usaron la red durante la medición. Ejemplo: la web va lenta, lo pulsas y te dice «Wi-Fi débil: acércate al router». Solo lee: no cambia el DNS, el cortafuegos ni el registro, no guarda nada y no envía nada. Solo contacta con tu router y tu DNS; un servidor público (1.1.1.1 de Cloudflare) es opcional y viene desactivado. Si tu DNS es el propio router, no se puede distinguir router de proveedor: activa esa opción. Técnico: ICMP echo ×20 por destino (IcmpSendEcho), jitter = diferencia media entre respuestas seguidas, consultas DNS UDP de tipo A a example.com, Wi-Fi con «netsh wlan show interfaces».'),
      ("n", "Pasa el ratón sobre cualquier botón para ver una explicación."))
 
 _sec("Consejos",

@@ -701,6 +701,127 @@ check("Menú de la barra: las marcas de verificación usan un color que se ve (s
       all(str(x.cget("selectcolor")).lower() == _tb.FG.lower() for x in _todos(_m)))
 app._bar_menu.__self__  # el menú se reconstruye en cada clic derecho
 
+# ---------------- 1.4.0: salud de la conexión
+import salud as _sa
+_r1 = _sa.resumen([10.0, 20.0, 10.0], 1)
+check("Salud: media, jitter y pérdida se calculan bien",
+      round(_r1["media"], 2) == 13.33 and _r1["jitter"] == 10.0 and _r1["perdida"] == 25.0 and _r1["enviados"] == 4)
+check("Salud: sin ninguna respuesta no hay media y el estado es «sinrespuesta»",
+      _sa.resumen([], 5)["media"] is None and _sa.estado(_sa.resumen([], 5), "router") == "sinrespuesta" and _sa.estado(None, "router") == "sinrespuesta")
+check("Salud: los umbrales distinguen bien, regular y mal",
+      _sa.estado(_sa.resumen([5.0] * 20, 0), "router") == "bien"
+      and _sa.estado(_sa.resumen([40.0] * 20, 0), "router") == "regular"
+      and _sa.estado(_sa.resumen([5.0] * 19, 1), "router") == "mal"
+      and _sa.estado(_sa.resumen([10.0, 80.0] * 10, 0), "internet") == "mal")
+_ruta = """IPv4 Route Table
+Active Routes:
+Network Destination        Netmask          Gateway       Interface  Metric
+          0.0.0.0          0.0.0.0      192.168.1.1    192.168.1.50     50
+          0.0.0.0          0.0.0.0      10.0.0.1       10.0.0.7         25
+        127.0.0.0        255.0.0.0         On-link         127.0.0.1    331
+"""
+check("Salud: la puerta de enlace es la de menor métrica y no depende del idioma",
+      _sa.parsear_gateway(_ruta) == "10.0.0.1" and _sa.parsear_gateway("sin rutas") is None and _sa.parsear_gateway(None) is None)
+check("Salud: parsear los DNS descarta loopback y duplicados y limita a 2",
+      _sa.parsear_ips("127.0.0.1\n192.168.1.1\n192.168.1.1\n::1\n8.8.8.8\nbasura\n9.9.9.9\n") == ["192.168.1.1", "8.8.8.8"])
+check("Salud: lee la señal Wi-Fi en inglés y en español, y devuelve None sin Wi-Fi",
+      _sa.parsear_wifi("    SSID : casa\n    Channel : 6\n    Signal : 82%\n")["senal"] == 82
+      and _sa.parsear_wifi("    Canal : 36\n    Señal : 41%\n") == {"senal": 41, "canal": 36, "banda": "5/6 GHz"}
+      and _sa.parsear_wifi("There is no wireless interface") is None and _sa.parsear_wifi("") is None)
+_q = _sa.construir_consulta("example.com", 0x1234)
+check("Salud: la consulta DNS está bien formada y solo se aceptan respuestas a ella",
+      _q[:2] == b"\x12\x34" and b"\x07example\x03com\x00" in _q
+      and _sa.respuesta_valida(b"\x12\x34\x81\x80" + b"\x00" * 8, 0x1234)
+      and not _sa.respuesta_valida(b"\x12\x35\x81\x80" + b"\x00" * 8, 0x1234)
+      and not _sa.respuesta_valida(b"\x12\x34\x01\x00" + b"\x00" * 8, 0x1234) and not _sa.respuesta_valida(b"x", 1))
+import socket as _so, threading as _th
+_srv = _so.socket(_so.AF_INET, _so.SOCK_DGRAM); _srv.bind(("127.0.0.1", 0)); _srv.settimeout(3)
+def _eco():
+    for _ in range(3):
+        try:
+            d, ad = _srv.recvfrom(512)
+            _srv.sendto(d[:2] + b"\x81\x83" + d[4:], ad)      # «no existe»: también cuenta como respuesta
+        except OSError:
+            return
+_th.Thread(target=_eco, daemon=True).start()
+_td = _sa.tiempos_dns("127.0.0.1", puerto=_srv.getsockname()[1], n=3, espera=1.0)
+check("Salud: mide el tiempo de un servidor DNS (aquí uno local simulado)", len(_td) == 3 and all(x is not None and x < 500 for x in _td), str(_td))
+_srv.close()
+_sin = _so.socket(_so.AF_INET, _so.SOCK_DGRAM); _sin.bind(("127.0.0.1", 0))
+check("Salud: un DNS que no contesta da None, sin colgarse",
+      _sa.tiempos_dns("127.0.0.1", puerto=_sin.getsockname()[1], n=1, espera=0.3) == [None])
+_sin.close()
+check("Salud: la mediana ignora los fallos", _sa.mediana([10, None, 30, 20]) == 20 and _sa.mediana([None]) is None)
+_p0 = {"rows": [{"id": 1, "proc": "a.exe", "down": 1000, "up": 0}]}
+_p1 = {"rows": [{"id": 1, "proc": "a.exe", "down": 11000, "up": 0}, {"id": 2, "proc": "b.exe", "down": 0, "up": 40000},
+                {"id": 3, "proc": "a.exe", "down": 5000, "up": 0}]}
+_cp = _sa.consumo_por_programa(_p0, _p1, 10)
+check("Salud: el consumo por programa usa la diferencia entre dos instantáneas",
+      _cp[0][0] == "b.exe" and _cp[0][2] == 4000 and _cp[1] == ("a.exe", 1500.0, 0.0) and _sa.consumo_por_programa(None, _p1, 10) == [])
+_ping_real = _sa.ping_una("127.0.0.1")
+check("Salud: el ping ICMP nativo responde en la propia máquina", _ping_real is not None and _ping_real < 500, str(_ping_real))
+_seq = iter([5.0, None, 7.0])
+check("Salud: medir_destino cuenta las pérdidas",
+      _sa.medir_destino("x", n=3, intervalo=0, ping=lambda ip: next(_seq))["perdida"] == (100 / 3))
+def _res(**k):
+    base = {"gateway": "192.168.1.1", "router": _sa.resumen([5.0] * 20, 0), "dns": [("8.8.4.4", _sa.resumen([20.0] * 20, 0))],
+            "dns_ms": [10, 12, 11], "publico": None, "wifi": None, "consumo": None, "monitor": False, "contactados": []}
+    base.update(k)
+    return base
+_mal = _sa.resumen([5.0] * 15, 5)
+check("Salud: veredicto «sin red» si no hay router", _sa.veredicto(_res(gateway=None))["codigo"] == "sin_red")
+check("Salud: router malo con Wi-Fi débil culpa al Wi-Fi", _sa.veredicto(_res(router=_mal, wifi={"senal": 30, "canal": 6, "banda": "2,4 GHz"}))["codigo"] == "wifi")
+check("Salud: router malo sin Wi-Fi culpa a la red local", _sa.veredicto(_res(router=_mal))["codigo"] == "router")
+check("Salud: router bien e Internet mal culpa al proveedor", _sa.veredicto(_res(dns=[("8.8.4.4", _mal)]))["codigo"] == "internet")
+check("Salud: DNS lento con la red bien lo señala", _sa.veredicto(_res(dns_ms=[300, 320, 310]))["codigo"] == "dns_lento")
+_vb = _sa.veredicto(_res())
+check("Salud: todo bien lo dice, y sin monitor avisa de cómo saber qué programa gasta",
+      _vb["nivel"] == "bien" and any("monitor de tráfico" in d[0] for d in _vb["detalle"]))
+_vc = _sa.veredicto(_res(router=_mal, consumo=[("nube.exe", 100.0, 2 * 1024 * 1024)], monitor=True))
+check("Salud: con un programa subiendo mucho y problemas, lo propone como causa y no repite el aviso del monitor",
+      "nube.exe" in _vc["consejos"][0][1].get("p", "") and not any("monitor de tráfico" in d[0] for d in _vc["detalle"]))
+check("Salud: el router que no contesta a ping se avisa, no se toma por caído",
+      any("no responde a ping" in d[0] for d in _sa.veredicto(_res(router=_sa.resumen([], 20)))["detalle"]))
+_orig = (_sa.gateway, _sa.dns_servidores, _sa.wifi, _sa.medir_destino, _sa.tiempos_dns)
+_sa.gateway = lambda: "192.168.1.1"; _sa.dns_servidores = lambda: ["192.168.1.1", "8.8.4.4"]; _sa.wifi = lambda: None
+_med = []
+_sa.medir_destino = lambda ip, **k: (_med.append(ip), _sa.resumen([5.0] * 4, 0))[1]
+_sa.tiempos_dns = lambda sv, **k: [10, 11, 12]
+_dg = _sa.diagnosticar(publico=False)
+check("Salud: diagnosticar solo contacta con el router y con el DNS (sin servidor público por defecto) y no repite el router",
+      sorted(_med) == ["192.168.1.1", "8.8.4.4"] and not any(ip == _sa.PUBLICO for ip in _med) and _dg["publico"] is None, str(_med))
+_med.clear(); _dg2 = _sa.diagnosticar(publico=True)
+check("Salud: con la opción activada incluye 1.1.1.1", _sa.PUBLICO in _med and _dg2["publico"] is not None)
+_sa.gateway, _sa.dns_servidores, _sa.wifi, _sa.medir_destino, _sa.tiempos_dns = _orig
+
+app.set_theme("light")
+app.win_salud(); app.update()
+_sv = app._salud
+check("Salud: la ventana se abre con el tema de la barra", _sv.winfo_exists() and _sv.cget("bg") == _tm.paleta("light")["bg"])
+_sv._mostrar(_dg2); app.update()
+check("Salud: la ventana muestra una fila por destino y el veredicto",
+      len(_sv.tree.get_children()) >= 3 and _sv.veredicto.cget("text") != "" and "bien" in _sv.veredicto.cget("text").lower())
+_orig_d = _sa.diagnosticar
+_sa.diagnosticar = lambda progreso=None, engine=None, publico=False, parar=None: _dg
+_sv.diagnosticar()
+for _ in range(40):
+    app.update(); time.sleep(0.05)
+    if not _sv.trabajando:
+        break
+check("Salud: el botón mide en un hilo y vuelve a estar disponible", not _sv.trabajando and str(_sv.boton.cget("state")) == "normal")
+_sa.diagnosticar = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("fallo simulado"))
+_sv.diagnosticar()
+for _ in range(40):
+    app.update(); time.sleep(0.05)
+    if not _sv.trabajando:
+        break
+check("Salud: si la medición falla, la ventana lo dice y no se rompe", not _sv.trabajando and "No se pudo" in _sv.veredicto.cget("text"))
+_sa.diagnosticar = _orig_d
+_sv.publico.set(True); _sv._guardar_opcion()
+check("Salud: la opción del servidor público se recuerda", _tb.CFG["salud_publico"] is True and _tb.sanitize_cfg({"salud_publico": "x"})["salud_publico"] is False)
+_tb.CFG["salud_publico"] = False
+_sv.destroy(); app.set_theme("dark")
+
 app.quit_app(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nRESULTADO: {ok} bien, {fail} fallos")
 sys.stdout.flush()

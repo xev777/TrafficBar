@@ -1,5 +1,18 @@
 # Changelog / Registro de cambios
 
+## 1.4.0 — 2026-12-11
+
+**New / Novedades**
+- **Connection health** (right-click → "Connection health…"): a button measures latency, jitter and packet loss to your router and to the DNS
+  your PC already uses, times a DNS lookup and, on Wi-Fi, reads the signal, then explains in plain language where the problem is (Wi-Fi, local
+  network, provider, or just the site). If the traffic monitor is on, it names the programs using the most network. Read-only: it changes
+  nothing, stores nothing and sends nothing; only your router and your DNS are contacted (a public server, 1.1.1.1, is optional and off by
+  default). / **Salud de la conexión** (clic derecho → «Salud de la conexión…»): un botón mide respuesta, variación y pérdida hasta tu router
+  y hasta el DNS que ya usa tu PC, cronometra una consulta DNS y, en Wi-Fi, lee la señal; y explica en lenguaje sencillo dónde está el problema
+  (Wi-Fi, red local, proveedor o el propio sitio). Con el monitor de tráfico activo, nombra los programas que más red usan. Solo lee: no cambia
+  nada, no guarda nada y no envía nada; solo se contacta con tu router y tu DNS (un servidor público, 1.1.1.1, es opcional y viene desactivado).
+- Fix: the "Scheduled blocks" list now follows the chosen theme. / Corrección: la lista de «Bloqueos con horario» sigue el tema elegido.
+
 ## 1.3.0 — 2026-11-24
 
 **New / Novedades**
